@@ -58,7 +58,7 @@ body:
       description: For outdated versions, try updating Vico first.
       multiple: true
       options:
-        - 3.3.1 (compose, compose-m2, compose-m3)
+        - 3.4.0 (compose, compose-m2, compose-m3)
         - 3.2.3 (views)
     validations:
       required: true
