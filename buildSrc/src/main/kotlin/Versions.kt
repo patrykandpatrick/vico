@@ -17,5 +17,5 @@
 object Versions {
   const val COMPILE_SDK = 37
   const val MIN_SDK = 24
-  const val VICO = "3.4.0-next.2"
+  const val VICO = "3.4.0"
 }
