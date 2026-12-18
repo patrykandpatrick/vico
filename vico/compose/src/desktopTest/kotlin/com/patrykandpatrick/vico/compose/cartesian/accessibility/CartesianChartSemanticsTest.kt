@@ -916,7 +916,9 @@ class CartesianChartSemanticsTest {
     val xRegex = Regex("""^X: (\d+)\.""")
     fun visibleIntervalXs(): List<Int> =
       onAllNodes(hasContentDescription("X:", substring = true)).fetchSemanticsNodes().map { node ->
-        xRegex.find(node.config[SemanticsProperties.ContentDescription].first())!!.groupValues[1]
+        xRegex
+          .find(node.config[SemanticsProperties.ContentDescription].first())!!
+          .groupValues[1]
           .toInt()
       }
 
@@ -938,6 +940,60 @@ class CartesianChartSemanticsTest {
     waitForIdle()
     val atEnd = visibleIntervalXs()
     assertEquals(39, atEnd.last())
+  }
+
+  @Test
+  fun edgeBufferIntervalsKeepTheirGeometryOutsideTheClippedLayer() = runComposeUiTest {
+    val model = CartesianChartModel(LineCartesianLayerModel.build { series((0..39).toList()) })
+    val layer =
+      LineCartesianLayer(
+        lineProvider =
+          LineCartesianLayer.LineProvider.series(
+            LineCartesianLayer.Line(LineCartesianLayer.LineFill.single(Fill.Black))
+          ),
+        pointSpacing = 100.dp,
+      )
+    val chart = CartesianChart(layer, descriptionProvider = provider)
+    val scrollState = VicoScrollState(scrollEnabled = true)
+
+    setContent {
+      CartesianChartHost(
+        chart = chart,
+        model = model,
+        scrollState = scrollState,
+        modifier = Modifier.size(400.dp, 200.dp),
+      )
+    }
+
+    kotlinx.coroutines.runBlocking { scrollState.scroll(Scroll.Absolute.pixels(1000f)) }
+    waitForIdle()
+
+    val nodes =
+      onAllNodes(hasContentDescription("X:", substring = true)).fetchSemanticsNodes().sortedBy {
+        it.positionInRoot.x
+      }
+    val layerBounds = nodes.first().parent!!.boundsInRoot
+
+    val leading = nodes.first()
+    val trailing = nodes.last()
+    // The edge-buffer nodes keep their full width and lie beyond the layer, so screen readers that
+    // scroll the focused node into view can do so.
+    assertTrue(
+      leading.size.width > 1 && leading.positionInRoot.x + leading.size.width <= layerBounds.left
+    )
+    assertTrue(trailing.size.width > 1 && trailing.positionInRoot.x >= layerBounds.right)
+    // Their visible bounds are clipped to the layer, so they don't cover the axes.
+    assertTrue(leading.boundsInRoot.width == 0f && trailing.boundsInRoot.width == 0f)
+    nodes.forEach {
+      assertTrue(
+        it.boundsInRoot.left >= layerBounds.left && it.boundsInRoot.right <= layerBounds.right
+      )
+    }
+    // Off-screen nodes are ordered next to the visible intervals, not the rest of the screen.
+    assertEquals(
+      true,
+      nodes.first().parent!!.config.getOrNull(SemanticsProperties.IsTraversalGroup),
+    )
   }
 
   private class CustomLayerModel(

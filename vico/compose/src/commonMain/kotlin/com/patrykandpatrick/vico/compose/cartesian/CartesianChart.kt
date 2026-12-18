@@ -236,8 +236,7 @@ internal constructor(
       getDefaultXStep(model, minX)
     },
     markerController: CartesianMarkerController = CartesianMarkerController.showOnPress(),
-    descriptionProvider: CartesianDescriptionProvider? =
-      CartesianDescriptionProvider.default(),
+    descriptionProvider: CartesianDescriptionProvider? = CartesianDescriptionProvider.default(),
   ) : this(
     layers = layers,
     startAxis = startAxis,
@@ -300,8 +299,7 @@ internal constructor(
     persistentMarkers: (PersistentMarkerScope.(ExtraStore) -> Unit)? = null,
     getXStep: ((CartesianChartModel) -> Double),
     markerController: CartesianMarkerController = CartesianMarkerController.showOnPress(),
-    descriptionProvider: CartesianDescriptionProvider? =
-      CartesianDescriptionProvider.default(),
+    descriptionProvider: CartesianDescriptionProvider? = CartesianDescriptionProvider.default(),
   ) : this(
     layers = layers,
     startAxis = startAxis,

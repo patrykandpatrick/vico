@@ -25,10 +25,13 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -213,7 +216,28 @@ internal fun AccessibilityOverlay(
         )
       }
     },
-    modifier = Modifier.fillMaxSize(),
+    modifier =
+      Modifier.fillMaxSize()
+        // Occupy the layer bounds, and clip the interval nodes to them. The nodes are placed at
+        // their actual positions, so those beyond the visible edges keep their size and lie outside
+        // of the clip. Screen readers can then move focus onto them, and platforms that scroll the
+        // focused node into view (such as Compose on iOS) scroll the chart.
+        .layout { measurable, constraints ->
+          val layerBounds = mapping.value?.layerBounds ?: Rect.Zero
+          val placeable =
+            measurable.measure(
+              Constraints.fixed(
+                layerBounds.width.roundToInt().coerceAtLeast(0),
+                layerBounds.height.roundToInt().coerceAtLeast(0),
+              )
+            )
+          layout(constraints.maxWidth, constraints.maxHeight) {
+            placeable.place(layerBounds.left.roundToInt(), layerBounds.top.roundToInt())
+          }
+        }
+        .clipToBounds()
+        // Keep off-screen interval nodes next to the visible ones in the traversal order.
+        .semantics { isTraversalGroup = true },
   ) { measurables, constraints ->
     val currentMapping = mapping.value
     val layerBounds = currentMapping?.layerBounds ?: Rect.Zero
@@ -223,20 +247,17 @@ internal fun AccessibilityOverlay(
       val interval = composedIntervals[index]
       val c1 = currentMapping?.canvasX(interval.startXBound, scroll) ?: 0f
       val c2 = currentMapping?.canvasX(interval.endXBound, scroll) ?: 0f
-      val minX = min(c1, c2)
-      val maxX = max(c1, c2)
-      val leftInt = minX.coerceIn(layerBounds.left, layerBounds.right).roundToInt()
-      val rightInt = maxX.coerceIn(layerBounds.left, layerBounds.right).roundToInt()
-      val widthPx = (rightInt - leftInt).coerceAtLeast(1)
-      val heightPx = layerBounds.height.roundToInt().coerceAtLeast(1)
-      val placeable = measurable.measure(Constraints.fixed(widthPx, heightPx))
-      Triple(placeable, leftInt, layerBounds.top.roundToInt())
+      val leftInt = (min(c1, c2) - layerBounds.left).roundToInt()
+      val rightInt = (max(c1, c2) - layerBounds.left).roundToInt()
+      val placeable =
+        measurable.measure(
+          Constraints.fixed((rightInt - leftInt).coerceAtLeast(1), constraints.maxHeight)
+        )
+      placeable to leftInt
     }
 
     layout(constraints.maxWidth, constraints.maxHeight) {
-      placeableData.forEach { (placeable, leftInt, topInt) ->
-        placeable.place(leftInt, topInt)
-      }
+      placeableData.forEach { (placeable, leftInt) -> placeable.place(leftInt, 0) }
     }
   }
 }
