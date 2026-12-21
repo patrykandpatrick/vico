@@ -1,5 +1,5 @@
 [versions]
-activity = "1.13.0"
+activity = "1.13.1"
 agp = "9.5.3"
 androidXAnnotation = "1.11.0"
 compose = "1.12.2"
