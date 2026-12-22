@@ -11,7 +11,7 @@ compose = "1.12.2"
 # stay on the stable `compose` version (`composeMultiplatform`), keeping their published
 # dependencies alpha-free.
 composeSample = "1.12.2"
-composeMaterial3 = "1.9.0"
+composeMaterial3 = "1.13.0"
 composeMaterial3Expressive = "1.12.0-alpha03"
 composeMaterialIcons = "1.7.3"
 composeNavigation = "2.10.0"
